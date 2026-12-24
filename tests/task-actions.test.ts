@@ -86,8 +86,16 @@ describe("createTaskAction", () => {
   });
 
   it("AC-001.7 sends the request with a timeout signal", async () => {
-    stub(() => json(503, {}));
-    await createTaskAction({ title: "Buy milk", due_date: null });
-    expect((fetchMock.mock.calls[0][1] as RequestInit).signal).toBeInstanceOf(AbortSignal);
+    const timeoutSpy = vi.spyOn(AbortSignal, "timeout");
+    try {
+      stub(() => json(503, {}));
+      await createTaskAction({ title: "Buy milk", due_date: null });
+      const { TASK_API_TIMEOUT_MS } = await import("@/lib/tasks/api");
+      expect(TASK_API_TIMEOUT_MS).toBe(8000);
+      expect((fetchMock.mock.calls[0][1] as RequestInit).signal).toBeInstanceOf(AbortSignal);
+      expect(timeoutSpy).toHaveBeenCalledWith(8000);
+    } finally {
+      timeoutSpy.mockRestore();
+    }
   });
 });

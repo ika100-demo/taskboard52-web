@@ -34,6 +34,15 @@ function fill(title: string, date?: string) {
   if (date !== undefined) fireEvent.change(screen.getByLabelText("Due date (optional)"), { target: { value: date } });
 }
 
+function expectFieldMessage(label: string, errorId: string, message: string) {
+  const input = screen.getByLabelText(label);
+  const error = document.getElementById(errorId);
+  expect(error).not.toBeNull();
+  expect(error).toHaveTextContent(message);
+  expect(input).toHaveAttribute("aria-invalid", "true");
+  expect(input).toHaveAttribute("aria-describedby", errorId);
+}
+
 function submit() {
   fireEvent.click(screen.getByRole("button", { name: "Add task" }));
 }
@@ -103,10 +112,18 @@ describe("task board: list", () => {
   });
 
   it("AC-001.6 asks the API with an 8 second timeout signal", async () => {
-    stubApi(() => json(200, []));
-    await renderPage();
-    const init = fetchMock.mock.calls[0][1] as RequestInit;
-    expect(init.signal).toBeInstanceOf(AbortSignal);
+    const timeoutSpy = vi.spyOn(AbortSignal, "timeout");
+    try {
+      stubApi(() => json(200, []));
+      await renderPage();
+      const { TASK_API_TIMEOUT_MS } = await import("@/lib/tasks/api");
+      expect(TASK_API_TIMEOUT_MS).toBe(8000);
+      const init = fetchMock.mock.calls[0][1] as RequestInit;
+      expect(init.signal).toBeInstanceOf(AbortSignal);
+      expect(timeoutSpy).toHaveBeenCalledWith(8000);
+    } finally {
+      timeoutSpy.mockRestore();
+    }
   });
 });
 
@@ -180,7 +197,7 @@ describe("task board: create", () => {
     submit();
     expect(await screen.findByText(TITLE_MSG)).toBeInTheDocument();
     expect(screen.getByLabelText("Title")).toHaveValue(title);
-    expect(screen.getByLabelText("Title")).toHaveAttribute("aria-invalid", "true");
+    expectFieldMessage("Title", "task-title-error", TITLE_MSG);
     expect(postCalls()).toHaveLength(0);
     expect(fetchMock.mock.calls.length).toBe(callsBefore);
   });
@@ -211,6 +228,7 @@ describe("task board: create", () => {
     fill("Buy milk", "2026-12-31");
     submit();
     expect(await screen.findByText(TITLE_MSG)).toBeInTheDocument();
+    expectFieldMessage("Title", "task-title-error", TITLE_MSG);
     expect(screen.queryByText(DATE_MSG)).not.toBeInTheDocument();
     expect(screen.getByLabelText("Title")).toHaveValue("Buy milk");
     expect(screen.getByLabelText("Due date (optional)")).toHaveValue("2026-12-31");
@@ -225,6 +243,7 @@ describe("task board: create", () => {
     fill("Buy milk", "2026-12-31");
     submit();
     expect(await screen.findByText(DATE_MSG)).toBeInTheDocument();
+    expectFieldMessage("Due date (optional)", "task-due-date-error", DATE_MSG);
     expect(screen.queryByText(TITLE_MSG)).not.toBeInTheDocument();
     expect(screen.getByLabelText("Title")).toHaveValue("Buy milk");
     expect(screen.getByLabelText("Due date (optional)")).toHaveValue("2026-12-31");

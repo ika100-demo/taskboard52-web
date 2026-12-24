@@ -4,25 +4,21 @@ shape: web-nextjs
 spec_hash: 03195453aed1
 summary: Start page lists tasks from the Task API and creates tasks through a server action with client and API validation
 tasks:
-  - id: t1
-    title: Task API client, validation, messages and the create server action
-    files: [lib/tasks/types.ts, lib/tasks/messages.ts, lib/tasks/validate.ts, lib/tasks/api.ts, app/actions.ts, tests/tasks-validate.test.ts, tests/tasks-api.test.ts, tests/actions.test.ts, docs/env-vars.md]
-    covers: [AC-001.1, AC-001.3, AC-001.4, AC-001.5, AC-001.6, AC-001.7]
-    parallel_safe: true
-    depends_on: []
-    done: true
-  - id: t2
-    title: TaskBoard client component (list area and create form) and contract adapter
-    files: [app/_components/task-board.tsx, app/globals.css, tests/contract/adapter.ts, tests/task-board.test.tsx]
-    covers: [AC-001.1, AC-001.2, AC-001.3, AC-001.4, AC-001.5, AC-001.7]
-    parallel_safe: true
-    depends_on: [t1]
-  - id: t3
-    title: Start page renders the task board per request
-    files: [app/page.tsx, tests/page.test.tsx, e2e/home.spec.ts, e2e/smoke.spec.ts]
-    covers: [AC-001.1, AC-001.2, AC-001.3, AC-001.6]
-    parallel_safe: true
-    depends_on: [t1, t2]
+- id: t1
+  title: Task API client, validation, messages and the create server action
+  files: [lib/tasks/types.ts, lib/tasks/messages.ts, lib/tasks/validate.ts, lib/tasks/api.ts, app/actions.ts, tests/tasks-validate.test.ts,
+    tests/tasks-api.test.ts, tests/actions.test.ts, docs/env-vars.md]
+  covers: [AC-001.1, AC-001.3, AC-001.4, AC-001.5, AC-001.6, AC-001.7]
+  parallel_safe: true
+  depends_on: []
+  done: true
+- id: t3
+  title: Start page renders the task board per request
+  files: [app/page.tsx, tests/page.test.tsx, e2e/home.spec.ts, e2e/smoke.spec.ts, app/_components/task-board.tsx, app/globals.css,
+    tests/contract/adapter.ts, tests/task-board.test.tsx]
+  covers: [AC-001.1, AC-001.2, AC-001.3, AC-001.6, AC-001.4, AC-001.5, AC-001.7]
+  parallel_safe: true
+  depends_on: [t1]
 ---
 
 # Plan — 001 Task board on the start page
@@ -49,7 +45,22 @@ Design: [design.md](design.md). UX: [ux.md](ux.md). All commands through `devbox
 
 **Done when:** the unit tests pass and `devbox run quality` is clean; acceptance tests that target `lib/tasks` or `createTaskAction` directly pass.
 
-## t2 — TaskBoard client component (list area and create form) and contract adapter
+## t3 — Start page renders the task board per request
+
+**Files:** app/page.tsx, tests/page.test.tsx, e2e/home.spec.ts, e2e/smoke.spec.ts, app/_components/task-board.tsx, app/globals.css, tests/contract/adapter.ts, tests/task-board.test.tsx
+**Covers:** AC-001.1, AC-001.2, AC-001.3, AC-001.6, AC-001.4, AC-001.5, AC-001.7
+**Goal:** replace the template start page with the async Server Component from design.md: `<main id="main-content">`, `h1 "Tasks"`, `listTasks()`, `<TaskBoard>`; never reach `app/error.tsx` on a failed load.
+
+**Implementation notes:**
+- `export const dynamic = "force-dynamic"`; `export default async function HomePage()`; `loadFailed = !result.ok`.
+- Remove the hero, "What's included" and "Get started"; keep the layout unchanged. `FeatureCard` and `icons.tsx` stay (unused by the page; no criterion asks to delete them).
+- Rewrite `tests/page.test.tsx` for the new page (`render(await HomePage())` with stubbed `fetch`): main landmark id, single `h1 "Tasks"`, heading order `Task list`, `New task`.
+- `e2e/home.spec.ts`: expect `h1 "Tasks"`; replace the "Check health" link test with the header's `Health` link plus `/api/health` answering; keep the 404 and phone-width tests (locally no Task API runs, so the page shows the load error, which still renders normally).
+- `e2e/smoke.spec.ts`: read-only `@smoke` test opens `/` with `gotoHydrated` and sees `h1 "Tasks"` and either the task list or `No tasks yet`; add one `@smoke @writes` test that creates `smoke-<uuid>` (no due date) and sees it as the last row, also after a reload.
+
+**Done when:** the page-level acceptance tests for AC-001.1, AC-001.2, AC-001.3 (reload still lists it) and AC-001.6 pass, `devbox run test` meets the coverage thresholds and `devbox run quality` is clean.
+
+**Merged from t2 — TaskBoard client component (list area and create form) and contract adapter** (t2's acceptance tests (tests/task-board.test.tsx) render HomePage, which only t3 wires to TaskBoard; the split was a planning mistake):
 
 **Files:** app/_components/task-board.tsx, app/globals.css, tests/contract/adapter.ts, tests/task-board.test.tsx
 **Covers:** AC-001.1, AC-001.2, AC-001.3, AC-001.4, AC-001.5, AC-001.7
@@ -67,17 +78,3 @@ Design: [design.md](design.md). UX: [ux.md](ux.md). All commands through `devbox
 
 **Done when:** `tests/contract.test.ts` passes, the TaskBoard-level acceptance tests for AC-001.1 to AC-001.5 and AC-001.7 pass, and `devbox run quality` is clean.
 
-## t3 — Start page renders the task board per request
-
-**Files:** app/page.tsx, tests/page.test.tsx, e2e/home.spec.ts, e2e/smoke.spec.ts
-**Covers:** AC-001.1, AC-001.2, AC-001.3, AC-001.6
-**Goal:** replace the template start page with the async Server Component from design.md: `<main id="main-content">`, `h1 "Tasks"`, `listTasks()`, `<TaskBoard>`; never reach `app/error.tsx` on a failed load.
-
-**Implementation notes:**
-- `export const dynamic = "force-dynamic"`; `export default async function HomePage()`; `loadFailed = !result.ok`.
-- Remove the hero, "What's included" and "Get started"; keep the layout unchanged. `FeatureCard` and `icons.tsx` stay (unused by the page; no criterion asks to delete them).
-- Rewrite `tests/page.test.tsx` for the new page (`render(await HomePage())` with stubbed `fetch`): main landmark id, single `h1 "Tasks"`, heading order `Task list`, `New task`.
-- `e2e/home.spec.ts`: expect `h1 "Tasks"`; replace the "Check health" link test with the header's `Health` link plus `/api/health` answering; keep the 404 and phone-width tests (locally no Task API runs, so the page shows the load error, which still renders normally).
-- `e2e/smoke.spec.ts`: read-only `@smoke` test opens `/` with `gotoHydrated` and sees `h1 "Tasks"` and either the task list or `No tasks yet`; add one `@smoke @writes` test that creates `smoke-<uuid>` (no due date) and sees it as the last row, also after a reload.
-
-**Done when:** the page-level acceptance tests for AC-001.1, AC-001.2, AC-001.3 (reload still lists it) and AC-001.6 pass, `devbox run test` meets the coverage thresholds and `devbox run quality` is clean.

@@ -8,6 +8,7 @@ Configuration is read exclusively from environment variables. Defaults below are
 |---|---|---|
 | `PORT` | `3000` | HTTP port the server listens on. |
 | `NODE_ENV` | `production` (in the image) | Node environment. |
+| `TASK_API_URL` | _(none; deployed `http://taskboard52-api`)_ | Base URL of the Task API. Server only, read per call; never expose it as `NEXT_PUBLIC_*`. Unset behaves as an unreachable API. |
 
 ## Observability
 

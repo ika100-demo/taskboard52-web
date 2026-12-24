@@ -1,7 +1,7 @@
 ---
 spec_id: 001-task-board-on-the-start-page
 title: Task board on the start page
-status: building
+status: done
 priority: P1
 shape: web-nextjs
 parent: ika100-demo/taskboard52-gitops:001-persistent-tasks-in-postgres-with-a-web
@@ -155,3 +155,4 @@ Task API at the HTTP boundary; the read-only smoke test opens `/` and sees the l
 - 2026-12-24 created from the system plan, with its criteria (spec 147)
 - 2026-12-24 approved
 - 2026-12-24 building
+- 2026-12-24 done
